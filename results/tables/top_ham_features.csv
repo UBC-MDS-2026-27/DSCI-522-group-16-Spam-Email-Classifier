@@ -1,0 +1,9 @@
+feature,coefficient,odds_ratio_1sd
+word_freq_george,-4.076,0.017
+word_freq_hp,-2.8263,0.0592
+word_freq_meeting,-1.7744,0.1696
+word_freq_cs,-1.6109,0.1997
+word_freq_lab,-1.192,0.3036
+word_freq_hpl,-1.0804,0.3395
+word_freq_edu,-1.0355,0.355
+word_freq_project,-0.9383,0.3913
