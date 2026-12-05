@@ -67,7 +67,7 @@ docker compose run --rm analysis-env uv run python scripts/eda.py --train-data d
 **Script 4: fit and evaluate the model.** This fits the logistic regression on the training data, evaluates it on the test data, and saves the figures and tables in `results/`.
  
 ```
-docker compose run --rm analysis-env uv run python scripts/model.py --train-data ... --test-data ... --write-to results --seed 522
+docker compose run --rm analysis-env uv run python scripts/model.py --train-data data/processed/spambase_train.csv --test-data data/processed/spambase_test.csv --write-to results --seed 522
 ```
  
 To see what arguments a script accepts, add `--help` to its command.
