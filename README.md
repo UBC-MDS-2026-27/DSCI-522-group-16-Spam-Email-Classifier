@@ -41,8 +41,38 @@ It should print one line starting with `ssh-ed25519`. This is your *public* key,
 ```
 docker compose pull
 ```
+
+### 5. Run the analysis scripts in the container
  
-### 5. Render the report in the container
+Run the four scripts below in this order, because each one reads the files that the previous one saved. Every command runs inside the container and starts with `docker compose run --rm analysis-env uv run python`. Each command should be typed as a single line.
+ 
+**Script 1: download the data.** This downloads the Spambase data set and saves it as a raw CSV file.
+ 
+```
+docker compose run --rm analysis-env uv run python scripts/download_data.py --write-to data/raw/spambase.csv
+```
+ 
+**Script 2: clean, validate, and split the data.** This reads the raw data, runs the data validation checks (the script stops with an error if a check fails), and saves the training and test sets.
+ 
+```
+docker compose run --rm analysis-env uv run python scripts/clean_validate_split.py --raw-data data/raw/spambase.csv --write-to data/processed --seed 522
+```
+ 
+**Script 3: exploratory figures and tables.** This reads the training data and saves figures (`.png`) and tables (`.csv`) in `results/`.
+ 
+```
+docker compose run --rm analysis-env uv run python scripts/eda.py --train-data data/processed/spambase_train.csv --write-to results
+```
+ 
+**Script 4: fit and evaluate the model.** This fits the logistic regression on the training data, evaluates it on the test data, and saves the figures and tables in `results/`.
+ 
+```
+docker compose run --rm analysis-env uv run python scripts/model.py --train-data ... --test-data ... --write-to results --seed 522
+```
+ 
+To see what arguments a script accepts, add `--help` to its command.
+ 
+### 6. Render the report in the container
  
 ```
 docker compose run --rm analysis-env uv run quarto render analysis/spam-email-classifier-report.qmd
@@ -50,7 +80,7 @@ docker compose run --rm analysis-env uv run quarto render analysis/spam-email-cl
  
 The rendered report is saved as `analysis/spam-email-classifier-report.html`. Open it in your browser.
  
-### 6. How the container stops
+### 7. How the container stops
  
 The command above uses `--rm`, so the container is removed automatically when the render finishes. There is nothing to stop.
  
