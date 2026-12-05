@@ -194,6 +194,40 @@ def run_pre_split_pointblank_checks(data: pd.DataFrame) -> None:
         )
 
 
+def build_train_correlation_schema() -> pa.DataFrameSchema:
+    """Correlation checks on TRAINING data only."""
+
+    def check_target_feature_corr(df: pd.DataFrame) -> bool:
+        # Target vs. features correlation check on train split only
+        numeric_df = df[ALL_COLUMNS].apply(pd.to_numeric, errors="coerce")
+        corrs = numeric_df.corr(method="pearson")["spam"].drop("spam").abs()
+        max_corr = float(corrs.max())
+        if max_corr > 0.85:
+            warnings.warn(
+                f"High target-feature correlation detected in train set (max |r| = {max_corr:.3f}).",
+                UserWarning,
+            )
+        return True
+
+    def check_feature_feature_corr(df: pd.DataFrame) -> bool:
+        # Feature vs. feature correlation check on train split only
+        feat_df = df[FEATURE_COLUMNS].apply(pd.to_numeric, errors="coerce")
+        corr_matrix = feat_df.corr(method="pearson").abs()
+        upper_vals = corr_matrix.values[np.triu_indices_from(corr_matrix.values, k=1)]
+        max_pair_corr = float(np.nanmax(upper_vals))
+        if max_pair_corr > 0.95:
+            warnings.warn(
+                f"High feature-feature correlation detected in train set (max |r| = {max_pair_corr:.3f}).",
+                UserWarning,
+            )
+        return True
+
+    return pa.DataFrameSchema(
+        checks=[
+            pa.Check(check_target_feature_corr, raise_warning=True),
+            pa.Check(check_feature_feature_corr, raise_warning=True),
+        ]
+    )
 
 
 @click.command()
