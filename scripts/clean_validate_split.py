@@ -152,6 +152,48 @@ def build_pre_split_schema() -> pa.DataFrameSchema:
     )
 
 
+def run_pre_split_pointblank_checks(data: pd.DataFrame) -> None:
+    """Run Pointblank checks for empty rows, missingness, and duplicates."""
+    if len(data) == 0:
+        raise ValueError("Dataset is empty (0 rows).")
+
+    # No empty observations (rows where every column is null)
+    all_null_mask = data.isna().all(axis=1)
+    if all_null_mask.any():
+        raise ValueError(
+            f"Found {int(all_null_mask.sum())} completely empty observation(s)."
+        )
+
+    # Missingness not beyond expected threshold (<= 1% missing per column)
+    pb_missing = (
+        pb.Validate(
+            data=data,
+            thresholds=pb.Thresholds(warning=0.005, error=0.01, critical=0.01),
+        )
+        .col_vals_not_null(columns=ALL_COLUMNS)
+        .interrogate()
+    )
+    if pb_missing.any_error() or pb_missing.any_critical():
+        raise RuntimeError(
+            "Missingness exceeded the allowed threshold (1%) in one or more columns."
+        )
+
+    # No duplicate observations
+    pb_dupes = (
+        pb.Validate(
+            data=data,
+            thresholds=pb.Thresholds(warning=0.0),
+        )
+        .rows_distinct()
+        .interrogate()
+    )
+    if pb_dupes.any_warning():
+        warnings.warn(
+            "Duplicate rows detected in dataset; continuing pipeline.",
+            UserWarning,
+        )
+
+
 
 
 @click.command()
