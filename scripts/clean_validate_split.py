@@ -173,10 +173,12 @@ def run_pre_split_pointblank_checks(data: pd.DataFrame) -> None:
         .col_vals_not_null(columns=ALL_COLUMNS)
         .interrogate()
     )
-    if pb_missing.any_error() or pb_missing.any_critical():
+    try:
+        pb_missing.assert_below_threshold(level="error")
+    except AssertionError as error:
         raise RuntimeError(
             "Missingness exceeded the allowed threshold (1%) in one or more columns."
-        )
+        ) from error
 
     # No duplicate observations
     pb_dupes = (
@@ -187,7 +189,9 @@ def run_pre_split_pointblank_checks(data: pd.DataFrame) -> None:
         .rows_distinct()
         .interrogate()
     )
-    if pb_dupes.any_warning():
+    try:
+        pb_dupes.assert_below_threshold(level="warning")
+    except AssertionError:
         warnings.warn(
             "Duplicate rows detected in dataset; continuing pipeline.",
             UserWarning,
