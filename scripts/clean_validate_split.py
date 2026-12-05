@@ -88,6 +88,70 @@ def validate_file_format(raw_data: str) -> None:
         raise ValueError(f"Expected a .csv file format, got '{path.suffix}'")
 
 
+def build_pre_split_schema() -> pa.DataFrameSchema:
+    """Build Pandera schema covering column names, types, categories, ranges, and target dist."""
+    columns: dict[str, pa.Column] = {}
+
+    for col in FREQ_COLUMNS:
+        columns[col] = pa.Column(
+            float,
+            nullable=True,
+            coerce=True,
+            checks=[
+                # No outlier or anomalous values: frequencies are non-negative percentages
+                pa.Check.ge(0.0, error=f"{col} has negative frequency"),
+                pa.Check.le(100.0, error=f"{col} exceeds 100% frequency"),
+            ],
+        )
+
+    columns[CAP_RUN_AVG_COL] = pa.Column(
+        float,
+        nullable=True,
+        coerce=True,
+        checks=[
+            pa.Check.ge(1.0, error="capital_run_length_average must be >= 1.0"),
+            pa.Check.le(5000.0, error="capital_run_length_average unusually high"),
+        ],
+    )
+
+    for col in CAP_RUN_INT_COLS:
+        columns[col] = pa.Column(
+            int,
+            nullable=True,
+            coerce=True,
+            checks=[
+                pa.Check.ge(1, error=f"{col} must be >= 1"),
+                pa.Check.le(100000, error=f"{col} unusually high"),
+            ],
+        )
+
+    # Correct category levels & target distribution (warn on distribution drift)
+    columns["spam"] = pa.Column(
+        int,
+        nullable=True,
+        coerce=True,
+        checks=[
+            pa.Check.isin([0, 1], error="spam must be binary 0 or 1"),
+            pa.Check(
+                lambda s: s.dropna().nunique() == 2,
+                error="spam must contain both class levels (0 and 1), not a single value",
+            ),
+            pa.Check(
+                lambda s: 0.20 <= float(s.dropna().mean()) <= 0.60,
+                error="spam positive rate outside expected [0.20, 0.60] range",
+                raise_warning=True,
+            ),
+        ],
+    )
+
+    # Correct column names & data types
+    return pa.DataFrameSchema(
+        columns=columns,
+        strict=True,
+        coerce=True,
+    )
+
+
 
 
 @click.command()
