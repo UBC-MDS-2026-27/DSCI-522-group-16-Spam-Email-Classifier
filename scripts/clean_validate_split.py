@@ -248,16 +248,27 @@ def build_train_correlation_schema() -> pa.DataFrameSchema:
 )
 @click.option("--seed", type=int, default=522, help="Random seed for the split.")
 def main(raw_data, write_to, test_size, seed):
-    """Rename the target to spam, then save a stratified train/test split."""
+    """Validate and clean raw Spambase data, split, and run train-only checks."""
+    # Correct data file format
+    validate_file_format(raw_data)
+
     data = pd.read_csv(raw_data).rename(columns={"Class": "spam"})
 
-    # Data validation checks on the full data (step 2) go here.
+    # Schema, types, ranges, category levels, and target distribution
+    pre_split_schema = build_pre_split_schema()
+    data = pre_split_schema.validate(data)
 
+    # Empty rows, missingness threshold, and duplicates
+    run_pre_split_pointblank_checks(data)
+
+    # Split before any correlation checks so test data is never inspected
     train, test = train_test_split(
         data, test_size=test_size, stratify=data["spam"], random_state=seed
     )
 
-    # Correlation checks on the training data only (step 2) go here.
+    # Correlation checks on TRAINING data only (no test data leakage)
+    train_corr_schema = build_train_correlation_schema()
+    train = train_corr_schema.validate(train)
 
     Path(write_to).mkdir(parents=True, exist_ok=True)
     train.to_csv(Path(write_to) / "spambase_train.csv", index=False)
