@@ -79,6 +79,15 @@ CAP_RUN_AVG_COL = "capital_run_length_average"
 CAP_RUN_INT_COLS = ["capital_run_length_longest", "capital_run_length_total"]
 
 
+def validate_file_format(raw_data: str) -> None:
+    """1. Verify input file exists and has a .csv extension (stop on failure)."""
+    path = Path(raw_data)
+    if not path.exists() or not path.is_file():
+        raise FileNotFoundError(f"Raw data file not found: {path}")
+    if path.suffix.lower() != ".csv":
+        raise ValueError(f"Expected a .csv file format, got '{path.suffix}'")
+
+
 
 
 @click.command()
