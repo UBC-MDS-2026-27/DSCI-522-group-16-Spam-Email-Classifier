@@ -38,137 +38,33 @@ The **target (response) variable** is spam, a binary indicator denoting whether 
 ## Load and Explore Data
 
 ```{python}
-import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-from ucimlrepo import fetch_ucirepo
-from pathlib import Path 
 
-from sklearn.model_selection import train_test_split, StratifiedKFold, cross_validate
-from sklearn.preprocessing import StandardScaler
-from sklearn.pipeline import Pipeline
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (
-    accuracy_score,
-    precision_score,
-    recall_score,
-    f1_score,
-    roc_auc_score,
-    confusion_matrix,
-    ConfusionMatrixDisplay,
-    RocCurveDisplay,
-    classification_report,
-)
-
-RANDOM_STATE = 522
-
-# Fetch dataset
-spambase = fetch_ucirepo(id=94)
-X = spambase.data.features.copy()
-y = spambase.data.targets.iloc[:, 0].astype(int).copy()
-
-#Save a raw copy of the data 
-Path("../data/raw").mkdir(parents=True, exist_ok=True)
-pd.concat([X, y], axis=1).to_csv("../data/raw/spambase.csv", index=False)
-
-# Rename the target column to "spam" and save the processed data
-Path("../data/processed").mkdir(parents=True, exist_ok=True)
-y = y.rename("spam")
-pd.concat([X, y], axis=1).to_csv("../data/processed/spambase_clean.csv", index=False)
-
-# Split the data into test and train sets
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.20, stratify=y, random_state=RANDOM_STATE
-)
-
-# Class balance summary
-label_map = {0: "Non-Spam (0)", 1: "Spam (1)"}
-
-counts = y_train.value_counts().sort_index().rename(index=label_map)
-props = y_train.value_counts(normalize=True).sort_index().rename(index=label_map).round(4)
-
-class_summary = pd.DataFrame({
-    "Count": counts,
-    "Proportion": props,
-})
-
-print(f"Total emails: {len(y_train)} | Features: {X_train.shape[1]} | Missing values: {X.isna().sum().sum()}")
-display(class_summary)
+class_summary = pd.read_csv("../results/tables/class_balance.csv")
+class_summary
 ```
 
 **Table 1** Number and proportion of spam and non-spam emails in the training set. 
 
 Table 1 shows that the training set has the same class imbalance as the full dataset (39% spam).
 
-@fig-eda shows how often some words/characters appear in spam and non-spam training emails.
-
-```{python}
-#| label: fig-eda
-#| fig-cap: "Mean frequency of some words/characters in spam and non-spam training emails"
-train_df = X_train.assign(spam=y_train)
-features = ["char_freq_$", "char_freq_!", "word_freq_free",
-            "word_freq_remove", "word_freq_your", "word_freq_hp"]
-
-means = train_df.groupby("spam")[features].mean().T
-means.columns = ["Non-spam", "Spam"]
-means.index = ['"$"', '"!"', '"free"', '"remove"', '"your"', '"hp"']
-
-ax = means.plot.bar(rot=0, color=["blue", "red"], figsize=(8, 4))
-ax.set_xlabel("Word or character")
-ax.set_ylabel("Mean frequency in email (%)")
-ax.legend(title="Email class")
-plt.tight_layout()
-plt.show()
-```
+![Mean frequency of some words/characters in spam and non-spam training emails](../results/figures/eda_word_char_means.png)
 
 ## Model Training and Evaluation
 
 We split the dataset into an 80% stratified training set and a 20% stratified test set. Because the 57 predictors span different scales—percentages versus capitalization run lengths — we standardize the features inside a scikit-learn pipeline paired with logistic regression (Pedregosa et al., 2011). We use logistic regression because this is a binary classification problem and its coefficients are interpretable. The metrics we use are accuracy, precision, recall, F1, and ROC AUC. The classes are imbalanced (39% spam) so accuracy alone is not reliable. Precision is highly useful because, in a real world sense, flagging non-spam emails as spam could have consequences. F1 balances precision and recall so it is useful for a holistic evaluation of the model. 
 
 ```{python}
-
-
-clf = Pipeline([
-    ("scaler", StandardScaler()),
-    ("logreg", LogisticRegression(max_iter=1000, random_state=RANDOM_STATE)),
-])
-
-cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=RANDOM_STATE)
-cv_scores = cross_validate(
-    clf,
-    X_train,
-    y_train,
-    cv=cv,
-    scoring=["accuracy", "precision", "recall", "f1", "roc_auc"],
-)
-
-cv_table = pd.DataFrame({
-    metric.replace("test_", "").upper(): [scores.mean(), scores.std()]
-    for metric, scores in cv_scores.items()
-    if metric.startswith("test_")
-}, index=["5-Fold CV Mean", "5-Fold CV SD"]).T.round(4)
-
-display(cv_table)
-
-clf.fit(X_train, y_train)
-y_pred = clf.predict(X_test)
-y_prob = clf.predict_proba(X_test)[:, 1]
-
-test_table = pd.DataFrame({
-    "Metric": ["Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC"],
-    "Test Score": [
-        accuracy_score(y_test, y_pred),
-        precision_score(y_test, y_pred),
-        recall_score(y_test, y_pred),
-        f1_score(y_test, y_pred),
-        roc_auc_score(y_test, y_prob),
-    ],
-}).round(4)
-
-display(test_table)
+cv_table = pd.read_csv("../results/tables/cv_scores.csv")
+cv_table
 ```
 
 **Table 2** Mean and standard deviation of 5 fold cross validation scores on the training set. 
+
+```{python}
+test_table = pd.read_csv("../results/tables/test_scores.csv")
+test_table
+```
 
 **Table 3** Model performance on the held aside test set. 
 
@@ -176,61 +72,27 @@ display(test_table)
 
 On the held-out test set, the standardized logistic regression model separates spam (1) from non-spam (0) across varying probability thresholds. The confusion matrix details true positives and true negatives alongside false positives (legitimate emails mistakenly flagged as spam) and false negatives (spam messages reaching the inbox), illustrating the trade-off between blocking important messages and allowing unwanted or risky mail through. Complementing this fixed-threshold view, the ROC curve plots true positive rate against false positive rate across all cutoffs relative to the diagonal chance baseline (AUC = 0.50), capturing how well the 57 lexical and capitalization features rank spam above non-spam emails overall.
 
-```{python}
-fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.2))
-
-cm = confusion_matrix(y_test, y_pred)
-ConfusionMatrixDisplay(cm, display_labels=["Non-Spam (0)", "Spam (1)"]).plot(
-    ax=axes[0], cmap="Blues", colorbar=False
-)
-axes[0].set_title("Test Set Confusion Matrix")
-
-RocCurveDisplay.from_predictions(y_test, y_prob, ax=axes[1], name="Logistic Regression")
-axes[1].plot([0, 1], [0, 1], linestyle="--", color="gray", label="Chance (AUC = 0.50)")
-axes[1].set_title("Test Set ROC Curve")
-axes[1].legend(loc="lower right")
-
-plt.tight_layout()
-plt.show()
-```
+![Confusion matrix and ROC curve for the logistic regression model on the test set](../results/figures/confusion_matrix_roc.png)
 
 **Figure 2** Confusion matrix and ROC curve for the logistic regression model on the test set. 
 
 Standardized logistic regression coefficients represent the change in log-odds of an email being classified as spam per 1 standard deviation increase in each feature (Table 4, Table 5, and Figure 3).
 
 ```{python}
-coefs = clf.named_steps["logreg"].coef_[0]
-coef_df = pd.DataFrame({
-    "feature": X.columns,
-    "coefficient": coefs,
-    "odds_ratio_1sd": np.exp(coefs),
-    "abs_coef": np.abs(coefs),
-})
-
-top_spam = coef_df.sort_values("coefficient", ascending=False).head(8)
-top_ham = coef_df.sort_values("coefficient", ascending=True).head(8)
-top_15 = coef_df.sort_values("abs_coef", ascending=False).head(15)
-
-print("Top 8 Spam-Increasing Features:")
-display(top_spam[["feature", "coefficient", "odds_ratio_1sd"]].round(4))
-
-print("Top 8 Non-Spam (Ham)-Favoring Features:")
-display(top_ham[["feature", "coefficient", "odds_ratio_1sd"]].round(4))
-
-fig, ax = plt.subplots(figsize=(8.5, 5.2))
-plot_df = top_15.iloc[::-1]
-colors = ["#c0392b" if c > 0 else "#2980b9" for c in plot_df["coefficient"]]
-ax.barh(plot_df["feature"], plot_df["coefficient"], color=colors)
-ax.axvline(0, color="black", linewidth=0.8)
-ax.set_xlabel("Standardized Coefficient (Log-Odds per 1 SD)")
-ax.set_title("Top 15 Strongest Predictors by Magnitude")
-plt.tight_layout()
-plt.show()
+top_spam = pd.read_csv("../results/tables/top_spam_features.csv")
+top_spam
 ```
 
 **Table 4** The top 8 features associated with spam emails. 
 
+```{python}
+top_ham = pd.read_csv("../results/tables/top_ham_features.csv")
+top_ham
+```
+
 **Table 5** The top 8 features associated with non-spam emails. 
+
+![The top 15 strongest predictors by coefficient size](../results/figures/top_predictors.png)
 
 **Figure 3** The top 15 strongest predictors by coefficient size. 
 
