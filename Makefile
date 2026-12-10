@@ -25,7 +25,8 @@ MODEL_FIGURES := results/figures/confusion_matrix_roc.png \
                  results/figures/top_predictors.png
 MODEL_FILE   := results/models/spam_pipeline.pickle
 REPORT_QMD   := analysis/spam-email-classifier-report.qmd
-REPORT       := analysis/spam-email-classifier-report.html
+# _quarto.yml sends rendered output to docs/, so Quarto writes the report here:
+REPORT       := docs/analysis/spam-email-classifier-report.html
 
 # Functions in src/ are imported by the scripts, so a change there reruns them.
 SRC := $(wildcard src/*.py)
@@ -79,4 +80,4 @@ clean :
 	rm -f $(EDA_TABLES) $(EDA_FIGURES)
 	rm -f $(MODEL_TABLES) $(MODEL_FIGURES) $(MODEL_FILE)
 	rm -f $(REPORT)
-	rm -rf analysis/spam-email-classifier-report_files
+	rm -rf docs/analysis/spam-email-classifier-report_files
