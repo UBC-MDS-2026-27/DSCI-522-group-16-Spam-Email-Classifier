@@ -17,7 +17,7 @@ execute:
 
 ## Summary
 
-This report investigates whether an email can be accurately classified as spam or non-spam using pre-extracted word frequencies, special character frequencies, and capitalization patterns. Using the UCI Spambase dataset of 4,601 emails, we trained a logistic regression classifier and found that the model's test accuracy was 92.7% (F1 score of 0.906). Dollar signs, large strings of capitalized characters, and words like "free" and "remove" emerged as the strongest predictors of spam. Automated spam detection is critical because unsolicited email drains productivity and drives phishing and fraud, while overly aggressive filters risk blocking important legitimate messages. The main limitations are that the data was collected in 1999—meaning modern spam tactics have evolved—and that the non-spam emails come primarily from a single corporate environment (Hewlett-Packard Labs), limiting generalizability to broader, contemporary inboxes.
+This report investigates whether an email can be accurately classified as spam or non-spam using pre-extracted word frequencies, special character frequencies, and capitalization patterns. Using the Spambase dataset from the University of California, Irvine (UCI) of 4,601 emails, we trained a logistic regression classifier and found that the model's test accuracy was 92.7% (F1 score of 0.906). Dollar signs, large strings of capitalized characters, and words like "free" and "remove" emerged as the strongest predictors of spam. Automated spam detection is critical because unsolicited email drains productivity and drives phishing and fraud, while overly aggressive filters risk blocking important legitimate messages. The main limitations are that the data was collected in 1999—meaning modern spam tactics have evolved—and that the non-spam emails come primarily from a single corporate environment (Hewlett-Packard Labs), limiting generalizability to broader, contemporary inboxes.
 
 ## Introduction
 
@@ -41,7 +41,7 @@ The **target (response) variable** is spam, a binary indicator denoting whether 
 import pandas as pd
 
 class_summary = pd.read_csv("../results/tables/class_balance.csv")
-class_summary
+class_summary.style.hide(axis="index").format(precision=4)
 ```
 
 **Table 1** Number and proportion of spam and non-spam emails in the training set. 
@@ -52,21 +52,21 @@ Table 1 shows that the training set has the same class imbalance as the full dat
 
 ## Model Training and Evaluation
 
-We split the dataset into an 80% stratified training set and a 20% stratified test set. Because the 57 predictors span different scales—percentages versus capitalization run lengths — we standardize the features inside a scikit-learn pipeline paired with logistic regression (Pedregosa et al., 2011). We use logistic regression because this is a binary classification problem and its coefficients are interpretable. The metrics we use are accuracy, precision, recall, F1, and ROC AUC. The classes are imbalanced (39% spam) so accuracy alone is not reliable. Precision is highly useful because, in a real world sense, flagging non-spam emails as spam could have consequences. F1 balances precision and recall so it is useful for a holistic evaluation of the model. 
+We split the dataset into an 80% stratified training set and a 20% stratified test set. Because the 57 predictors span different scales—percentages versus capitalization run lengths — we standardize the features inside a scikit-learn pipeline paired with logistic regression (Pedregosa et al., 2011). We use logistic regression because this is a binary classification problem and its coefficients are interpretable. The metrics we use are accuracy, precision, recall, F1, and area under the receiver operating characteristic curve (ROC AUC). The classes are imbalanced (39% spam) so accuracy alone is not reliable. Precision is highly useful because, in a real-world sense, flagging non-spam emails as spam could have consequences. F1 balances precision and recall so it is useful for a holistic evaluation of the model. 
 
 ```{python}
 cv_table = pd.read_csv("../results/tables/cv_scores.csv")
-cv_table
+cv_table.rename(columns={"5-Fold CV SD": "5-Fold CV Standard Deviation"}).style.hide(axis="index").format(precision=4)
 ```
 
-**Table 2** Mean and standard deviation of 5 fold cross validation scores on the training set. 
+**Table 2** Mean and standard deviation of 5-fold cross-validation scores on the training set. 
 
 ```{python}
 test_table = pd.read_csv("../results/tables/test_scores.csv")
-test_table
+test_table.style.hide(axis="index").format(precision=4)
 ```
 
-**Table 3** Model performance on the held aside test set. 
+**Table 3** Model performance on the held-aside test set. 
 
 ## Results
 
@@ -80,14 +80,14 @@ Standardized logistic regression coefficients represent the change in log-odds o
 
 ```{python}
 top_spam = pd.read_csv("../results/tables/top_spam_features.csv")
-top_spam
+top_spam.rename(columns={"feature": "Feature", "coefficient": "Coefficient", "odds_ratio_1sd": "Odds Ratio (per 1 Standard Deviation Increase)"}).style.hide(axis="index").format(precision=4)
 ```
 
 **Table 4** The top 8 features associated with spam emails. 
 
 ```{python}
 top_ham = pd.read_csv("../results/tables/top_ham_features.csv")
-top_ham
+top_ham.rename(columns={"feature": "Feature", "coefficient": "Coefficient", "odds_ratio_1sd": "Odds Ratio (per 1 Standard Deviation Increase)"}).style.hide(axis="index").format(precision=4)
 ```
 
 **Table 5** The top 8 features associated with non-spam emails. 
@@ -98,9 +98,9 @@ top_ham
 
 ## Discussion
 
-The model performed well on the test set with a 92.7% accuracy. Precision was 0.925, recall was 0.887, and its F1 score was 0.906 (Table 3). The model's validation score (measured by the mean accuracy across 5 cross validation folds) is 91.9% (Table 2) - this is very similar to the test accuracy. This suggests that the model is not overfitting and generalizes well to unseen data. Ultimately, our question was: can we accurately classify an email as spam or non-spam using its word frequencies, special character frequencies, and capitalization patterns? Our results suggest that the answer to our question is yes. 
+The model performed well on the test set with a 92.7% accuracy. Precision was 0.925, recall was 0.887, and its F1 score was 0.906 (Table 3). The model's validation score (measured by the mean accuracy across 5 cross-validation folds) is 91.9% (Table 2) - this is very similar to the test accuracy. This suggests that the model is not overfitting and generalizes well to unseen data. Ultimately, our question was: can we accurately classify an email as spam or non-spam using its word frequencies, special character frequencies, and capitalization patterns? Our results suggest that the answer to our question is yes. 
 
-As per Figure 2, our model flagged 26 out of 558 legitimate emails wrongly as spam whilst 41 of 363 spam emails went unflagged. These numbers suggest that 4.7% of non-spam emails will not be in the recipient's inbox and the recipient will see 11.3% of spam emails in their inbox. False positives occur less than false negatives (26 vs 41). This is relevant because, in the real world, it is more important for non-spam, potentially priority emails to be seen by the recipient than not seeing spam emails. Our test error of 7.3% matches closely with the UCI dataset page's stated error of approximately 7% (Hopkins et al., 1999), which is what we expected going into this. One interesting note from our results is that the strongest non-spam predictors were the words "george", "hp", and "meeting" (Table 5) - these words come from Hewlett-Packard Labs inboxes so they are unique non-spam indicators for these data points rather than useful general features. 
+As per Figure 2, our model flagged 26 out of 558 legitimate emails wrongly as spam while 41 of 363 spam emails went unflagged. These numbers suggest that 4.7% of non-spam emails will not be in the recipient's inbox and the recipient will see 11.3% of spam emails in their inbox. False positives occur less than false negatives (26 vs 41). This is relevant because, in the real world, it is more important for non-spam, potentially priority emails to be seen by the recipient than not seeing spam emails. Our test error of 7.3% matches closely with the UCI dataset page's stated error of approximately 7% (Hopkins et al., 1999), which is what we expected going into this. One interesting note from our results is that the strongest non-spam predictors were the words "george", "hp", and "meeting" (Table 5) - these words come from Hewlett-Packard Labs inboxes so they are unique non-spam indicators for these data points rather than useful general features. 
 
 ### Limitations
 
