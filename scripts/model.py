@@ -7,6 +7,7 @@ import click
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     ConfusionMatrixDisplay,
@@ -49,6 +50,7 @@ def main(train_data, test_data, write_to, seed):
 
     clf = Pipeline(
         [
+            ("imputer", SimpleImputer(strategy="median")),
             ("scaler", StandardScaler()),
             ("logreg", LogisticRegression(max_iter=1000, random_state=seed)),
         ]
