@@ -7,6 +7,7 @@ import click
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.dummy import DummyClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -66,6 +67,11 @@ def main(train_data, test_data, write_to, seed):
         .T.round(4)
     )
     cv_table.columns = ["5-Fold CV Mean", "5-Fold CV SD"]
+    dummy = DummyClassifier(strategy="most_frequent")
+    dummy_scores = cross_validate(dummy, X_train, y_train, cv=cv, scoring=metrics)
+    cv_table["Dummy CV Mean"] = [
+        round(dummy_scores[f"test_{m}"].mean(), 4) for m in metrics
+    ]
     cv_table.to_csv(tables / "cv_scores.csv", index_label="Metric")
 
     # Fit on the full training set and score on the test set
