@@ -60,13 +60,18 @@ def main(train_data, test_data, write_to, seed):
     # Cross-validation scores on the training set
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
     metrics = ["accuracy", "precision", "recall", "f1", "roc_auc"]
-    cv_scores = cross_validate(clf, X_train, y_train, cv=cv, scoring=metrics)
+    cv_scores = cross_validate(
+        clf, X_train, y_train, cv=cv, scoring=metrics, return_train_score=True
+    )
     cv_table = (
         pd.DataFrame({m.upper(): cv_scores[f"test_{m}"] for m in metrics})
         .agg(["mean", "std"])
         .T.round(4)
     )
     cv_table.columns = ["5-Fold CV Mean", "5-Fold CV SD"]
+    cv_table["Train Mean"] = [
+        round(cv_scores[f"train_{m}"].mean(), 4) for m in metrics
+    ]
     dummy = DummyClassifier(strategy="most_frequent")
     dummy_scores = cross_validate(dummy, X_train, y_train, cv=cv, scoring=metrics)
     cv_table["Dummy CV Mean"] = [
