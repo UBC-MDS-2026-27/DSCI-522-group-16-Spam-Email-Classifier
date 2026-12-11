@@ -44,50 +44,38 @@ It should print one line starting with `ssh-ed25519`. This is your *public* key,
 docker compose pull
 ```
 
-### 5. Run the analysis scripts in the container
- 
-Run the four scripts below in this order, because each one reads the files that the previous one saved. Every command runs inside the container and starts with `docker compose run --rm analysis-env uv run python`. Each command should be typed as a single line.
- 
-**Script 1: download the data.** This downloads the Spambase data set and saves it as a raw CSV file.
- 
+### 5. Run the analysis
+
 ```
-docker compose run --rm analysis-env uv run python scripts/download_data.py --write-to data/raw/spambase.csv
+docker compose run --rm analysis-env make all
 ```
- 
-**Script 2: clean, validate, and split the data.** This reads the raw data, runs the data validation checks (the script stops with an error if a check fails), and saves the training and test sets.
- 
+
+This runs the whole analysis in the container: it downloads the data, cleans, validates and splits it, makes the exploratory figures and tables, fits and evaluates the model, and renders the report. The report is saved as `docs/analysis/spam-email-classifier-report.html` (and copied to `docs/index.html`). Open either file in your browser.
+
+To see each step and the files it makes, look at the [`Makefile`](Makefile).
+
+### 6. Start over from scratch
+
 ```
-docker compose run --rm analysis-env uv run python scripts/clean_validate_split.py --raw-data data/raw/spambase.csv --write-to data/processed --seed 522
+docker compose run --rm analysis-env make clean
 ```
- 
-**Script 3: exploratory figures and tables.** This reads the training data and saves figures (`.png`) and tables (`.csv`) in `results/`.
- 
+
+This deletes the downloaded data, results and rendered report, so the next `make all` runs every step again.
+
+### 7. Run the tests
+
 ```
-docker compose run --rm analysis-env uv run python scripts/eda.py --train-data data/processed/spambase_train.csv --write-to results
+docker compose run --rm analysis-env make test
 ```
- 
-**Script 4: fit and evaluate the model.** This fits the logistic regression on the training data, evaluates it on the test data, and saves the figures and tables in `results/`.
- 
-```
-docker compose run --rm analysis-env uv run python scripts/model.py --train-data data/processed/spambase_train.csv --test-data data/processed/spambase_test.csv --write-to results --seed 522
-```
- 
-To see what arguments a script accepts, add `--help` to its command.
- 
-### 6. Render the report in the container
- 
-```
-docker compose run --rm analysis-env uv run quarto render analysis/spam-email-classifier-report.qmd
-```
- 
-The rendered report is saved as `analysis/spam-email-classifier-report.html`. Open it in your browser.
- 
-### 7. How the container stops
- 
-The command above uses `--rm`, so the container is removed automatically when the render finishes. There is nothing to stop.
- 
+
+This runs the tests in `tests/` with pytest.
+
+### 8. How the container stops
+
+The commands above use `--rm`, so the container is removed automatically when the command finishes. There is nothing to stop.
+
 If you instead start the container in the background with `docker compose up -d`, stop and remove it when you are done with:
- 
+
 ```
 docker compose down
 ```
