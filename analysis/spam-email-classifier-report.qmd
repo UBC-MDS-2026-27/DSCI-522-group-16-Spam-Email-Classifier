@@ -41,7 +41,7 @@ The **target (response) variable** is spam, a binary indicator denoting whether 
 import pandas as pd
 
 class_summary = pd.read_csv("../results/tables/class_balance.csv")
-class_summary
+class_summary.style.hide(axis="index").format(precision=4)
 ```
 
 **Table 1** Number and proportion of spam and non-spam emails in the training set. 
@@ -56,14 +56,14 @@ We split the dataset into an 80% stratified training set and a 20% stratified te
 
 ```{python}
 cv_table = pd.read_csv("../results/tables/cv_scores.csv")
-cv_table
+cv_table.rename(columns={"5-Fold CV SD": "5-Fold CV Standard Deviation"}).style.hide(axis="index").format(precision=4)
 ```
 
 **Table 2** Mean and standard deviation of 5-fold cross-validation scores on the training set. 
 
 ```{python}
 test_table = pd.read_csv("../results/tables/test_scores.csv")
-test_table
+test_table.style.hide(axis="index").format(precision=4)
 ```
 
 **Table 3** Model performance on the held-aside test set. 
@@ -80,14 +80,14 @@ Standardized logistic regression coefficients represent the change in log-odds o
 
 ```{python}
 top_spam = pd.read_csv("../results/tables/top_spam_features.csv")
-top_spam
+top_spam.rename(columns={"feature": "Feature", "coefficient": "Coefficient", "odds_ratio_1sd": "Odds Ratio (per 1 Standard Deviation Increase)"}).style.hide(axis="index").format(precision=4)
 ```
 
 **Table 4** The top 8 features associated with spam emails. 
 
 ```{python}
 top_ham = pd.read_csv("../results/tables/top_ham_features.csv")
-top_ham
+top_ham.rename(columns={"feature": "Feature", "coefficient": "Coefficient", "odds_ratio_1sd": "Odds Ratio (per 1 Standard Deviation Increase)"}).style.hide(axis="index").format(precision=4)
 ```
 
 **Table 5** The top 8 features associated with non-spam emails. 
