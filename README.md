@@ -22,6 +22,8 @@ cd DSCI-522-group-16-Spam-Email-Classifier
 ```
  
 ### 3. Make an ssh key (if you don't have one)
+
+You only need the ssh key to work in the container with Positron. To just run the analysis, you can skip this step and use `analysis-run` instead of `analysis-env` in the commands below, for example `docker compose run --rm analysis-run make all`.
  
 ```
 ssh-keygen -t ed25519

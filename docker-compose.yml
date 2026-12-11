@@ -18,3 +18,10 @@ services:
       - ~/.ssh/id_ed25519.pub:/root/.ssh/authorized_keys:ro
       # your Git name and email, so your commits in the container count as yours
       - ~/.gitconfig:/root/.gitconfig:ro
+
+  # the same image without ssh, to run the analysis without Positron:
+  #   docker compose run --rm analysis-run make all
+  analysis-run:
+    image: karn141/dsci-522-group-16-spam-email-classifier:sha-8983265
+    volumes:
+      - .:/workspace
