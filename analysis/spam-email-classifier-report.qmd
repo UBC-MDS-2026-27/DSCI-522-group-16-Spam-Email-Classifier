@@ -102,9 +102,9 @@ top_ham
 
 **Table 5** The top 8 features associated with non-spam emails. 
 
-![The top 15 strongest predictors by coefficient size](../results/figures/top_predictors.png)
+![The top 15 strongest predictors by coefficient size; red bars indicate positive associations with spam and blue bars indicate associations with non-spam](../results/figures/top_predictors.png)
 
-**Figure 3** The top 15 strongest predictors by coefficient size. 
+**Figure 3** The top 15 strongest predictors by coefficient size. Red bars indicate positive coefficients (associated with spam emails), and blue bars indicate negative coefficients (associated with non-spam emails).
 
 ## Discussion
 
