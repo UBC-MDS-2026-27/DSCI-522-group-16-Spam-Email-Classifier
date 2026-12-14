@@ -155,7 +155,7 @@ def main(train_data, test_data, write_to, seed):
     plt.close(fig)
 
     # Standardized coefficients
-    coefs = clf.named_steps["logreg"].coef_[0]
+    coefs = best_clf.named_steps["logreg"].coef_[0]
     coef_df = pd.DataFrame(
         {
             "feature": [readable_feature_name(col) for col in X_train.columns],
@@ -189,7 +189,7 @@ def main(train_data, test_data, write_to, seed):
     plt.close(fig)
 
     with open(models / "spam_pipeline.pickle", "wb") as f:
-        pickle.dump(clf, f)
+        pickle.dump(best_clf, f)
 
 
 if __name__ == "__main__":
