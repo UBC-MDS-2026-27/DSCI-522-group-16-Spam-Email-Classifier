@@ -4168,6 +4168,7 @@ window.Quarto = {
   <ul>
   <li><a href="#summary" id="toc-summary" class="nav-link active" data-scroll-target="#summary">Summary</a></li>
   <li><a href="#introduction" id="toc-introduction" class="nav-link" data-scroll-target="#introduction">Introduction</a></li>
+  <li><a href="#data-validation" id="toc-data-validation" class="nav-link" data-scroll-target="#data-validation">Data Validation</a></li>
   <li><a href="#load-and-explore-data" id="toc-load-and-explore-data" class="nav-link" data-scroll-target="#load-and-explore-data">Load and Explore Data</a></li>
   <li><a href="#model-training-and-evaluation" id="toc-model-training-and-evaluation" class="nav-link" data-scroll-target="#model-training-and-evaluation">Model Training and Evaluation</a></li>
   <li><a href="#results" id="toc-results" class="nav-link" data-scroll-target="#results">Results</a></li>
@@ -4249,6 +4250,10 @@ window.Quarto = {
 <li><strong>Capitalization patterns (3 variables):</strong> Average length, longest length, and total count of uninterrupted capital-letter sequences.</li>
 </ul>
 <p>The <strong>target (response) variable</strong> is spam, a binary indicator denoting whether an email is unsolicited commercial email (1 = spam, 0 = non-spam). Because every email pairs these 57 lexical features with a labeled binary outcome, this dataset directly supports our classification question.</p>
+</section>
+<section id="data-validation" class="level2">
+<h2 class="anchored" data-anchor-id="data-validation">Data Validation</h2>
+<p>Before splitting the data, our pipeline runs automated validation checks using Pandera and Pointblank, stopping with an error if any required check fails. We verify that the input file is a non-empty CSV with exactly the 57 expected feature columns plus the <code>spam</code> label, that every column has the expected numeric type, that no row is completely empty, and that no column has more than 1% missing values. We also verify that values fall within expected ranges (word and character frequencies between 0% and 100%, average capital run length between 1 and 5,000, and longest/total capital run lengths between 1 and 100,000) and that <code>spam</code> contains both binary classes (0 and 1) and no other values. Duplicate emails and a spam share outside 20% to 60% issue a warning without stopping the pipeline. After the stratified 80/20 split, we check Pearson correlations between each feature and the label and between pairs of features using the training set only, preventing test-set leakage; unusually high correlations (above 0.85 with the label or 0.95 between two features) also issue warnings.</p>
 </section>
 <section id="load-and-explore-data" class="level2">
 <h2 class="anchored" data-anchor-id="load-and-explore-data">Load and Explore Data</h2>
@@ -4422,7 +4427,77 @@ window.Quarto = {
 <p><strong>Figure 2</strong> Confusion matrix and ROC curve for the logistic regression model on the test set.</p>
 <p>To tune regularization strength without touching the test set, we ran 5-fold stratified <code>GridSearchCV</code> over 11 log-spaced values of <code>C</code> from <span class="math inline">\(10^{-3}\)</span> to <span class="math inline">\(10^{2}\)</span> (<code>np.logspace(-3, 2, 11)</code>), selecting the model that maximized cross-validated F1 score (balancing precision and recall under class imbalance). The search selected <code>C =</code> 100 (mean 5-fold CV F1 = 0.8998), which was refitted on the full training set before evaluating on the held-out test set.</p>
 <p>Standardized logistic regression coefficients represent the change in log-odds of an email being classified as spam per 1 standard deviation increase in each feature (Table 4, Table 5, and Figure 3).</p>
-<div id="99e7bc6c" class="cell" data-execution_count="5">
+<div id="80249d1e" class="cell" data-execution_count="4">
+<div class="cell-output cell-output-display" data-execution_count="4">
+<div>
+
+
+<table class="dataframe caption-top table table-sm table-striped small" data-border="1">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th"></th>
+<th data-quarto-table-cell-role="th">feature</th>
+<th data-quarto-table-cell-role="th">coefficient</th>
+<th data-quarto-table-cell-role="th">odds_ratio_1sd</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">0</th>
+<td>char_freq_$</td>
+<td>1.5222</td>
+<td>4.5824</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">1</th>
+<td>capital_run_length_longest</td>
+<td>1.3209</td>
+<td>3.7468</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">2</th>
+<td>word_freq_free</td>
+<td>0.8908</td>
+<td>2.4371</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">3</th>
+<td>word_freq_remove</td>
+<td>0.8885</td>
+<td>2.4315</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">4</th>
+<td>word_freq_000</td>
+<td>0.7469</td>
+<td>2.1105</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">5</th>
+<td>word_freq_3d</td>
+<td>0.7174</td>
+<td>2.0491</td>
+</tr>
+<tr class="odd">
+<th data-quarto-table-cell-role="th">6</th>
+<td>char_freq_#</td>
+<td>0.5261</td>
+<td>1.6923</td>
+</tr>
+<tr class="even">
+<th data-quarto-table-cell-role="th">7</th>
+<td>word_freq_business</td>
+<td>0.4683</td>
+<td>1.5973</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+</div>
+</div>
+<p><strong>Table 4</strong> The top 8 features associated with spam emails.</p>
+<div id="5a5a35c1" class="cell" data-execution_count="5">
 <div class="cell-output cell-output-display" data-execution_count="5">
 <div>
 

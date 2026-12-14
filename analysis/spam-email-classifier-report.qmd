@@ -41,6 +41,10 @@ We answer this question using the **Spambase** dataset from the UCI Machine Lear
 
 The **target (response) variable** is spam, a binary indicator denoting whether an email is unsolicited commercial email (1 = spam, 0 = non-spam). Because every email pairs these 57 lexical features with a labeled binary outcome, this dataset directly supports our classification question.
 
+## Data Validation
+
+Before splitting the data, our pipeline runs automated validation checks using Pandera and Pointblank, stopping with an error if any required check fails. We verify that the input file is a non-empty CSV with exactly the 57 expected feature columns plus the `spam` label, that every column has the expected numeric type, that no row is completely empty, and that no column has more than 1% missing values. We also verify that values fall within expected ranges (word and character frequencies between 0% and 100%, average capital run length between 1 and 5,000, and longest/total capital run lengths between 1 and 100,000) and that `spam` contains both binary classes (0 and 1) and no other values. Duplicate emails and a spam share outside 20% to 60% issue a warning without stopping the pipeline. After the stratified 80/20 split, we check Pearson correlations between each feature and the label and between pairs of features using the training set only, preventing test-set leakage; unusually high correlations (above 0.85 with the label or 0.95 between two features) also issue warnings.
+
 ## Load and Explore Data
 
 ```{python}
