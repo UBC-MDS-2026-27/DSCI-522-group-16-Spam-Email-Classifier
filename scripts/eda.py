@@ -1,10 +1,15 @@
 """Make the class balance table and the word/character frequency figure."""
 
+import os
+import sys
 from pathlib import Path
 
 import click
 import matplotlib.pyplot as plt
 import pandas as pd
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.class_balance_table import class_balance_table
 
 
 @click.command()
@@ -22,10 +27,9 @@ def main(train_data, write_to):
     tables.mkdir(parents=True, exist_ok=True)
     figures.mkdir(parents=True, exist_ok=True)
 
-    counts = train["spam"].value_counts().sort_index()
-    class_balance = pd.DataFrame(
-        {"Count": counts, "Proportion": (counts / counts.sum()).round(4)}
-    ).rename(index={0: "Non-Spam (0)", 1: "Spam (1)"})
+    class_balance = class_balance_table(
+        train["spam"], labels={0: "Non-Spam (0)", 1: "Spam (1)"}
+    )
     class_balance.to_csv(tables / "class_balance.csv", index_label="Class")
 
     features = {
