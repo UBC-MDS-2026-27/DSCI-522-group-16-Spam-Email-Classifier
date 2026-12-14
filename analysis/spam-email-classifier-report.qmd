@@ -50,6 +50,10 @@ Table 1 shows that the training set has the same class imbalance as the full dat
 
 ![Mean frequency of some words/characters in spam and non-spam training emails](../results/figures/eda_word_char_means.png)
 
+**Figure 1** Differences in mean frequencies between spam and non-spam emails across selected features in the training set. 
+
+Spam emails have noticeably higher average frequencies of exclamation marks (`"!"`), dollar signs (`"$"`), and promotional or call-to-action words such as `"free"`, `"remove"`, and `"your"`, aligning with solicitation, urgency, and financial or subscription offers. Conversely, non-spam emails have a much higher mean frequency of `"hp"`, reflecting the Hewlett-Packard Labs corporate source of the non-spam emails. These patterns indicate that lexical and punctuation frequencies capture meaningful separation between classes and motivate including these predictors in our classification model.
+
 ## Model Training and Evaluation
 
 We download the Spambase dataset from the UCI Machine Learning Repository (ID 94), clean and validate the features, and split it into an 80% stratified training set and a 20% stratified test set (with median imputation and feature standardization inside a scikit-learn pipeline paired with logistic regression; Pedregosa et al., 2011). To evaluate generalization and tune/assess model stability without touching the held-out test set, we use 5-fold stratified cross-validation on the training set before fitting on the full training set and evaluating once on the test set. 
