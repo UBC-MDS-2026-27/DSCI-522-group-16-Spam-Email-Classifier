@@ -2,9 +2,15 @@
 title: "Spam Email Classifier Report"
 subtitle: "DSCI 522, group 16"
 author:
-  - Audrey Tsung
-  - Ethan Liang
-  - Karn Nijjar
+  - name: Audrey Tsung
+    affiliations:
+      - name: Master of Data Science, University of British Columbia
+  - name: Ethan Liang
+    affiliations:
+      - name: Master of Data Science, University of British Columbia
+  - name: Karn Nijjar
+    affiliations:
+      - name: Master of Data Science, University of British Columbia
 format:
   html:
     toc: true
@@ -50,9 +56,13 @@ Table 1 shows that the training set has the same class imbalance as the full dat
 
 ![Mean frequency of some words/characters in spam and non-spam training emails](../results/figures/eda_word_char_means.png)
 
+**Figure 1** Differences in mean frequencies between spam and non-spam emails across selected features in the training set. 
+
+Spam emails have noticeably higher average frequencies of exclamation marks (`"!"`), dollar signs (`"$"`), and promotional or call-to-action words such as `"free"`, `"remove"`, and `"your"`, aligning with solicitation, urgency, and financial or subscription offers. Conversely, non-spam emails have a much higher mean frequency of `"hp"`, reflecting the Hewlett-Packard Labs corporate source of the non-spam emails. These patterns indicate that lexical and punctuation frequencies capture meaningful separation between classes and motivate including these predictors in our classification model.
+
 ## Model Training and Evaluation
 
-We split the dataset into an 80% stratified training set and a 20% stratified test set. Because the 57 predictors span different scales—percentages versus capitalization run lengths — we standardize the features inside a scikit-learn pipeline paired with logistic regression (Pedregosa et al., 2011). We use logistic regression because this is a binary classification problem and its coefficients are interpretable. The metrics we use are accuracy, precision, recall, F1, and ROC AUC. The classes are imbalanced (39% spam) so accuracy alone is not reliable. Precision is highly useful because, in a real world sense, flagging non-spam emails as spam could have consequences. F1 balances precision and recall so it is useful for a holistic evaluation of the model. 
+We download the Spambase dataset from the UCI Machine Learning Repository (ID 94), clean and validate the features, and split it into an 80% stratified training set and a 20% stratified test set (with median imputation and feature standardization inside a scikit-learn pipeline paired with logistic regression; Pedregosa et al., 2011). To evaluate generalization and tune/assess model stability without touching the held-out test set, we use 5-fold stratified cross-validation on the training set before fitting on the full training set and evaluating once on the test set. 
 
 ```{python}
 cv_table = pd.read_csv("../results/tables/cv_scores.csv")
@@ -101,6 +111,8 @@ top_ham
 The model performed well on the test set with a 92.7% accuracy. Precision was 0.925, recall was 0.887, and its F1 score was 0.906 (Table 3). The model's validation score (measured by the mean accuracy across 5 cross validation folds) is 91.9% (Table 2) - this is very similar to the test accuracy. This suggests that the model is not overfitting and generalizes well to unseen data. Ultimately, our question was: can we accurately classify an email as spam or non-spam using its word frequencies, special character frequencies, and capitalization patterns? Our results suggest that the answer to our question is yes. 
 
 As per Figure 2, our model flagged 26 out of 558 legitimate emails wrongly as spam whilst 41 of 363 spam emails went unflagged. These numbers suggest that 4.7% of non-spam emails will not be in the recipient's inbox and the recipient will see 11.3% of spam emails in their inbox. False positives occur less than false negatives (26 vs 41). This is relevant because, in the real world, it is more important for non-spam, potentially priority emails to be seen by the recipient than not seeing spam emails. Our test error of 7.3% matches closely with the UCI dataset page's stated error of approximately 7% (Hopkins et al., 1999), which is what we expected going into this. One interesting note from our results is that the strongest non-spam predictors were the words "george", "hp", and "meeting" (Table 5) - these words come from Hewlett-Packard Labs inboxes so they are unique non-spam indicators for these data points rather than useful general features. 
+
+While a test recall of 0.8871 (88.7%) means the classifier catches nearly nine out of ten spam emails, it also leaves 11.3% of spam messages in the inbox and produces a 4.7% false-positive rate among legitimate emails (26 of 558 test non-spam emails, equivalent to roughly 47 legitimate emails misclassified out of every 1,000 non-spam emails). In everyday use, individuals and organizations receive widely varying volumes of spam—ranging from a handful of filtered or low-volume messages a day to dozens of unsolicited emails—and the cost of a missed important email (such as a time-sensitive work message, medical or financial notice, or client inquiry) is typically much higher than the nuisance of deleting or ignoring an occasional spam email that slips through. Because 88.7% recall prioritizes keeping false positives relatively low at the default 0.50 threshold, users who experience heavy spam volume or high phishing exposure might accept a slightly higher false-positive rate by lowering the threshold, whereas users who cannot afford missed legitimate messages would favor keeping the threshold conservative and tolerating some spam in the inbox.
 
 ### Limitations
 
