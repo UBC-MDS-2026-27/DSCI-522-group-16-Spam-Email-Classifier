@@ -16,3 +16,4 @@ All reviews are in [data-analysis-review-2026 #16](https://github.com/UBC-MDS-20
 - **howardzijiesong:** added a dummy classifier baseline to the cross-validation table. ([#51](https://github.com/UBC-MDS-2026-27/DSCI-522-group-16-Spam-Email-Classifier/pull/51))
 - **rlee822:** added training scores to the cross-validation table to check for overfitting. ([#52](https://github.com/UBC-MDS-2026-27/DSCI-522-group-16-Spam-Email-Classifier/pull/52))
 - **KangjuSun:** added an `analysis-run` service and a README note so the analysis can be run without an ssh key. ([#53](https://github.com/UBC-MDS-2026-27/DSCI-522-group-16-Spam-Email-Classifier/pull/53))
+- **rlee822:** described the pre-split and train-only data validation checks in the report. ([#61](https://github.com/UBC-MDS-2026-27/DSCI-522-group-16-Spam-Email-Classifier/pull/61))
