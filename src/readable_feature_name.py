@@ -22,3 +22,20 @@ def readable_feature_name(name):
         If ``name`` does not match a known Spambase feature prefix or has
         an empty suffix.
     """
+    if not isinstance(name, str):
+        raise TypeError("name must be a string")
+
+    prefixes = [
+        ("word_freq_", lambda s: f"word: {s}"),
+        ("char_freq_", lambda s: f"character: {s}"),
+        ("capital_run_length_", lambda s: f"capital run length ({s})"),
+    ]
+
+    for prefix, formatter in prefixes:
+        if name.startswith(prefix):
+            suffix = name[len(prefix) :]
+            if not suffix:
+                raise ValueError(f"Feature name is missing a suffix: {name!r}")
+            return formatter(suffix)
+
+    raise ValueError(f"Unknown feature name format: {name!r}")
