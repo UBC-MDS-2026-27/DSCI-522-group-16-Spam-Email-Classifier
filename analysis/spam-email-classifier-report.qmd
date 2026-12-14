@@ -52,7 +52,7 @@ Table 1 shows that the training set has the same class imbalance as the full dat
 
 ## Model Training and Evaluation
 
-We split the dataset into an 80% stratified training set and a 20% stratified test set. Because the 57 predictors span different scales—percentages versus capitalization run lengths — we standardize the features inside a scikit-learn pipeline paired with logistic regression (Pedregosa et al., 2011). We use logistic regression because this is a binary classification problem and its coefficients are interpretable. The metrics we use are accuracy, precision, recall, F1, and ROC AUC. The classes are imbalanced (39% spam) so accuracy alone is not reliable. Precision is highly useful because, in a real world sense, flagging non-spam emails as spam could have consequences. F1 balances precision and recall so it is useful for a holistic evaluation of the model. 
+We download the Spambase dataset from the UCI Machine Learning Repository (ID 94), clean and validate the features, and split it into an 80% stratified training set and a 20% stratified test set (with median imputation and feature standardization inside a scikit-learn pipeline paired with logistic regression; Pedregosa et al., 2011). To evaluate generalization and tune/assess model stability without touching the held-out test set, we use 5-fold stratified cross-validation on the training set before fitting on the full training set and evaluating once on the test set. 
 
 ```{python}
 cv_table = pd.read_csv("../results/tables/cv_scores.csv")
