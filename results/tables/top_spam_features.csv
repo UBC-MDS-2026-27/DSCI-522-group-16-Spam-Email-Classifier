@@ -1,9 +1,9 @@
 feature,coefficient,odds_ratio_1sd
-char_freq_$,1.5222,4.5824
-capital_run_length_longest,1.3209,3.7468
-word_freq_free,0.8908,2.4371
-word_freq_remove,0.8885,2.4315
-word_freq_000,0.7469,2.1105
-word_freq_3d,0.7174,2.0491
-char_freq_#,0.5261,1.6923
-word_freq_business,0.4683,1.5973
+word: 3d,3.799,44.6569
+capital run length (longest),1.9766,7.2181
+character: $,1.5654,4.7846
+word: free,0.9065,2.4756
+word: remove,0.8711,2.3896
+word: 000,0.6895,1.9927
+character: #,0.5931,1.8096
+word: 857,0.5133,1.6708

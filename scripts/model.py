@@ -1,12 +1,15 @@
 """Fit a logistic regression spam classifier and evaluate it on the test set."""
 
+import os
 import pickle
+import sys
 from pathlib import Path
 
 import click
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.patches import Patch
 from sklearn.dummy import DummyClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -19,9 +22,12 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_validate
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.readable_feature_name import readable_feature_name
 
 
 @click.command()
@@ -57,21 +63,41 @@ def main(train_data, test_data, write_to, seed):
         ]
     )
 
-    # Cross-validation scores on the training set
+    # Hyperparameter tuning and cross-validation on the training set
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
     metrics = ["accuracy", "precision", "recall", "f1", "roc_auc"]
-    cv_scores = cross_validate(
-        clf, X_train, y_train, cv=cv, scoring=metrics, return_train_score=True
+    param_grid = {"logreg__C": np.logspace(-3, 2, 11)}
+    search = GridSearchCV(
+        clf,
+        param_grid=param_grid,
+        cv=cv,
+        scoring=metrics,
+        refit="f1",
+        return_train_score=True,
+        n_jobs=-1,
     )
-    cv_table = (
-        pd.DataFrame({m.upper(): cv_scores[f"test_{m}"] for m in metrics})
-        .agg(["mean", "std"])
-        .T.round(4)
+    search.fit(X_train, y_train)
+
+    best_idx = search.best_index_
+    best_clf = search.best_estimator_
+
+    cv_table = pd.DataFrame(
+        {
+            "5-Fold CV Mean": [
+                round(search.cv_results_[f"mean_test_{m}"][best_idx], 4)
+                for m in metrics
+            ],
+            "5-Fold CV SD": [
+                round(search.cv_results_[f"std_test_{m}"][best_idx], 4)
+                for m in metrics
+            ],
+            "Train Mean": [
+                round(search.cv_results_[f"mean_train_{m}"][best_idx], 4)
+                for m in metrics
+            ],
+        },
+        index=[m.upper() for m in metrics],
     )
-    cv_table.columns = ["5-Fold CV Mean", "5-Fold CV SD"]
-    cv_table["Train Mean"] = [
-        round(cv_scores[f"train_{m}"].mean(), 4) for m in metrics
-    ]
     dummy = DummyClassifier(strategy="most_frequent")
     dummy_scores = cross_validate(dummy, X_train, y_train, cv=cv, scoring=metrics)
     cv_table["Dummy CV Mean"] = [
@@ -79,10 +105,18 @@ def main(train_data, test_data, write_to, seed):
     ]
     cv_table.to_csv(tables / "cv_scores.csv", index_label="Metric")
 
-    # Fit on the full training set and score on the test set
-    clf.fit(X_train, y_train)
-    y_pred = clf.predict(X_test)
-    y_prob = clf.predict_proba(X_test)[:, 1]
+    best_params = pd.DataFrame(
+        {
+            "best_C": [round(float(search.best_params_["logreg__C"]), 6)],
+            "best_cv_f1": [round(float(search.best_score_), 4)],
+        }
+    )
+    best_params.to_csv(tables / "best_params.csv", index=False)
+
+    # Score the refitted best estimator on the test set
+    y_pred = best_clf.predict(X_test)
+    y_prob = best_clf.predict_proba(X_test)[:, 1]
+
     test_table = pd.DataFrame(
         {
             "Metric": ["Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC"],
@@ -121,10 +155,10 @@ def main(train_data, test_data, write_to, seed):
     plt.close(fig)
 
     # Standardized coefficients
-    coefs = clf.named_steps["logreg"].coef_[0]
+    coefs = best_clf.named_steps["logreg"].coef_[0]
     coef_df = pd.DataFrame(
         {
-            "feature": X_train.columns,
+            "feature": [readable_feature_name(col) for col in X_train.columns],
             "coefficient": coefs,
             "odds_ratio_1sd": np.exp(coefs),
         }
@@ -143,12 +177,19 @@ def main(train_data, test_data, write_to, seed):
     ax.axvline(0, color="black", linewidth=0.8)
     ax.set_xlabel("Standardized Coefficient (Log-Odds per 1 SD)")
     ax.set_title("Top 15 Strongest Predictors by Magnitude")
+
+    legend_handles = [
+        Patch(facecolor="#c0392b", label="Spam (positive)"),
+        Patch(facecolor="#2980b9", label="Non-spam (negative)"),
+    ]
+    ax.legend(handles=legend_handles, title="Association", loc="best")
+        
     plt.tight_layout()
     fig.savefig(figures / "top_predictors.png", dpi=150)
     plt.close(fig)
 
     with open(models / "spam_pipeline.pickle", "wb") as f:
-        pickle.dump(clf, f)
+        pickle.dump(best_clf, f)
 
 
 if __name__ == "__main__":

@@ -1,9 +1,9 @@
 feature,coefficient,odds_ratio_1sd
-word_freq_george,-4.076,0.017
-word_freq_hp,-2.8263,0.0592
-word_freq_meeting,-1.7744,0.1696
-word_freq_cs,-1.6109,0.1997
-word_freq_lab,-1.192,0.3036
-word_freq_hpl,-1.0804,0.3395
-word_freq_edu,-1.0355,0.355
-word_freq_project,-0.9383,0.3913
+word: george,-25.9327,0.0
+word: cs,-10.6167,0.0
+word: hp,-3.8334,0.0216
+word: meeting,-2.9543,0.0521
+word: lab,-1.841,0.1587
+word: conference,-1.2054,0.2996
+word: project,-1.1217,0.3257
+word: edu,-1.0782,0.3402

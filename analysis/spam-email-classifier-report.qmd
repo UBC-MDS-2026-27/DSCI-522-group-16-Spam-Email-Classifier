@@ -90,6 +90,14 @@ On the held-out test set, the standardized logistic regression model separates s
 
 **Figure 2** Confusion matrix and ROC curve for the logistic regression model on the test set. 
 
+```{python}
+best_params = pd.read_csv("../results/tables/best_params.csv")
+best_c = best_params["best_C"].iloc[0]
+best_cv_f1 = best_params["best_cv_f1"].iloc[0]
+```
+
+To tune regularization strength without touching the test set, we ran 5-fold stratified `GridSearchCV` over 11 log-spaced values of `C` from $10^{-3}$ to $10^{2}$ (`np.logspace(-3, 2, 11)`), selecting the model that maximized cross-validated F1 score (balancing precision and recall under class imbalance). The search selected `C = ` `{python} f"{best_c:g}"` (mean 5-fold CV F1 = `{python} f"{best_cv_f1:.4f}"`), which was refitted on the full training set before evaluating on the held-out test set.
+
 Standardized logistic regression coefficients represent the change in log-odds of an email being classified as spam per 1 standard deviation increase in each feature (Table 4, Table 5, and Figure 3).
 
 ```{python}
@@ -106,9 +114,9 @@ top_ham
 
 **Table 5** The top 8 features associated with non-spam emails. 
 
-![The top 15 strongest predictors by coefficient size](../results/figures/top_predictors.png)
+![The top 15 strongest predictors by coefficient size; red bars indicate positive associations with spam and blue bars indicate associations with non-spam](../results/figures/top_predictors.png)
 
-**Figure 3** The top 15 strongest predictors by coefficient size. 
+**Figure 3** The top 15 strongest predictors by coefficient size. Red bars indicate positive coefficients (associated with spam emails), and blue bars indicate negative coefficients (associated with non-spam emails).
 
 ## Discussion
 

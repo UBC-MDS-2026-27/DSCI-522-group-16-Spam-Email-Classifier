@@ -20,7 +20,8 @@ EDA_FIGURES  := results/figures/eda_word_char_means.png
 MODEL_TABLES := results/tables/cv_scores.csv \
                 results/tables/test_scores.csv \
                 results/tables/top_spam_features.csv \
-                results/tables/top_ham_features.csv
+                results/tables/top_ham_features.csv \
+                results/tables/best_params.csv
 MODEL_FIGURES := results/figures/confusion_matrix_roc.png \
                  results/figures/top_predictors.png
 MODEL_FILE   := results/models/spam_pipeline.pickle
