@@ -1,6 +1,8 @@
 """Fit a logistic regression spam classifier and evaluate it on the test set."""
 
+import os
 import pickle
+import sys
 from pathlib import Path
 
 import click
@@ -22,6 +24,9 @@ from sklearn.metrics import (
 from sklearn.model_selection import StratifiedKFold, cross_validate
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.readable_feature_name import readable_feature_name
 
 
 @click.command()
@@ -124,7 +129,7 @@ def main(train_data, test_data, write_to, seed):
     coefs = clf.named_steps["logreg"].coef_[0]
     coef_df = pd.DataFrame(
         {
-            "feature": X_train.columns,
+            "feature": [readable_feature_name(col) for col in X_train.columns],
             "coefficient": coefs,
             "odds_ratio_1sd": np.exp(coefs),
         }
