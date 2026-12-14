@@ -2,9 +2,15 @@
 title: "Spam Email Classifier Report"
 subtitle: "DSCI 522, group 16"
 author:
-  - Audrey Tsung
-  - Ethan Liang
-  - Karn Nijjar
+  - name: Audrey Tsung
+    affiliations:
+      - name: Master of Data Science, University of British Columbia
+  - name: Ethan Liang
+    affiliations:
+      - name: Master of Data Science, University of British Columbia
+  - name: Karn Nijjar
+    affiliations:
+      - name: Master of Data Science, University of British Columbia
 format:
   html:
     toc: true

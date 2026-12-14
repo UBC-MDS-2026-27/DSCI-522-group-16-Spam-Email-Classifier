@@ -1,7 +1,7 @@
 # [Spam Email Classifier](https://ubc-mds-2026-27.github.io/DSCI-522-group-16-Spam-Email-Classifier/analysis/spam-email-classifier-report.html)
 
 ## Authors 
-Audrey Tsung, Ethan Liang, Karn Nijjar
+Audrey Tsung, Ethan Liang, and Karn Nijjar — Master of Data Science, University of British Columbia
 
 ## Summary 
 This report investigates whether an email can be accurately classified as spam or non-spam using pre-extracted word frequencies, special character frequencies, and capitalization patterns. Using the UCI Spambase dataset of 4,601 emails, we trained a logistic regression classifier and found that the model's test accuracy was 92.7% (F1 score of 0.906). Dollar signs, large strings of capitalized characters, and words like "free" and "remove" emerged as the strongest predictors of spam. Automated spam detection is critical because unsolicited email drains productivity and drives phishing and fraud, while overly aggressive filters risk blocking important legitimate messages. The main limitations are that the data was collected in 1999—meaning modern spam tactics have evolved—and that the non-spam emails come primarily from a single corporate environment (Hewlett-Packard Labs), limiting generalizability to broader, contemporary inboxes.
