@@ -1,12 +1,15 @@
 """Fit a logistic regression spam classifier and evaluate it on the test set."""
 
+import os
 import pickle
+import sys
 from pathlib import Path
 
 import click
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.patches import Patch
 from sklearn.dummy import DummyClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -22,6 +25,9 @@ from sklearn.metrics import (
 from sklearn.model_selection import StratifiedKFold, cross_validate
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from src.readable_feature_name import readable_feature_name
 
 
 @click.command()
@@ -124,7 +130,7 @@ def main(train_data, test_data, write_to, seed):
     coefs = clf.named_steps["logreg"].coef_[0]
     coef_df = pd.DataFrame(
         {
-            "feature": X_train.columns,
+            "feature": [readable_feature_name(col) for col in X_train.columns],
             "coefficient": coefs,
             "odds_ratio_1sd": np.exp(coefs),
         }
@@ -143,6 +149,13 @@ def main(train_data, test_data, write_to, seed):
     ax.axvline(0, color="black", linewidth=0.8)
     ax.set_xlabel("Standardized Coefficient (Log-Odds per 1 SD)")
     ax.set_title("Top 15 Strongest Predictors by Magnitude")
+
+    legend_handles = [
+        Patch(facecolor="#c0392b", label="Spam (positive)"),
+        Patch(facecolor="#2980b9", label="Non-spam (negative)"),
+    ]
+    ax.legend(handles=legend_handles, title="Association", loc="best")
+        
     plt.tight_layout()
     fig.savefig(figures / "top_predictors.png", dpi=150)
     plt.close(fig)
