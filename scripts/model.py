@@ -9,6 +9,7 @@ import click
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.patches import Patch
 from sklearn.dummy import DummyClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -148,6 +149,13 @@ def main(train_data, test_data, write_to, seed):
     ax.axvline(0, color="black", linewidth=0.8)
     ax.set_xlabel("Standardized Coefficient (Log-Odds per 1 SD)")
     ax.set_title("Top 15 Strongest Predictors by Magnitude")
+
+    legend_handles = [
+        Patch(facecolor="#c0392b", label="Spam (positive)"),
+        Patch(facecolor="#2980b9", label="Non-spam (negative)"),
+    ]
+    ax.legend(handles=legend_handles, title="Association", loc="best")
+        
     plt.tight_layout()
     fig.savefig(figures / "top_predictors.png", dpi=150)
     plt.close(fig)
